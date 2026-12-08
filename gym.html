@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gym Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<style>
+/* ----- THEME & SAFE-AREA ----- */
+:root{
+  --bg:#f2f3ef;--card:#fff;--ink:#151812;--mut:#626a5b;--line:#e0e3d9;
+  --hd:#1a1d16;--hdt:#e9f7a8;--pri:#c5f02b;--pt:#151812;--ok:#2e7d32;
+  --warn:#a85f00;--bad:#b3372a;--accent:#1f9d55;--shw:#e0a33a;
+  --radius:12px;--z-header:10;--z-sheet:20;
+  --transition:.2s;
+}
+@media (prefers-color-scheme:dark){
+  --bg:#121410;--card:#1c1f19;--ink:#eef0e8;--mut:#9aa192;--line:#2c3028;
+  --hd:#0c0e0a;--hdt:#6fbf73;--pri:#c5f02b;--pt:#151812;--ok:#6fbf73;
+  --warn:#e0a33a;--bad:#e8776a;--accent:#1f9d55;--shw:#e0a33a;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);color:var(--ink);overflow-x:hidden;}
+body::before{
+  content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+  background:var(--hd);z-index:1;}
+@media (prefers-reduced-motion:reduce){
+  *,*:animation-duration:.01ms!important;transition-duration:.01ms!important;}
+.w{max-width:820px;margin:0 auto;padding-bottom:40px;padding-top:env(safe-area-inset-top,16px);}
+
+/* ----- HEADERS & BARS ----- */
+.hd{background:var(--hd);color:var(--hdt);padding:14px 16px;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+  border-radius:var(--radius) var(--radius) 0 0;margin-bottom:8px;}
+.hd h1{margin:0;font-size:21px;font-weight:800;}
+.hd p{margin:2px 0 0;font-size:12px;opacity:.8;}
+.hd .brand{display:flex;align-items:center;gap:12px;}
+.hd .brand img{width:44px;height:44px;object-fit:contain;border-radius:8px;background:#fff;}
+.hd .gym-name{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80%;}
+.hd button{background:transparent;color:inherit;border-color:currentColor;padding:0;cursor:pointer;}
+.tabs{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);overflow-x:auto;
+  margin-bottom:8px;-webkit-overflow-scrolling:touch;}
+.tabs button{white-space:nowrap;padding:8px 14px;border:1px solid var(--line);
+  background:var(--card);border-radius:var(--radius);font-size:12px;cursor:pointer;}
+.tabs button.pri{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weight:700;}
+.chips{display:flex;gap:8px;padding:10px 16px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.chips button{border-radius:999px;padding:6px 12px;font-size:13px;transition:var(--transition);}
+.chips button.on{background:var(--pri);color:var(--pt);border-color:var(--pri);font-weight:600;color:var(--pt);}
+
+/* ----- CARDS & LISTS ----- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding:14px 16px;}
+.c{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;}
+.c b{display:block;font-size:25px;font-weight:800;color:var(--ink);}
+.c span{font-size:13px;color:var(--mut);}
+.h2{font-size:17px;margin:14px 16px 4px;padding-bottom:6px;border-bottom:1px solid var(--line);}
+
+/* ----- FORMS ----- */
+.fm{margin:12px 16px 0;padding:4px 14px 14px;background:var(--card);
+  border:1px solid var(--line);border-radius:var(--radius);}
+.fm label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px;}
+.fm input,.fm select,.fm textarea{width:100%;font:inherit;padding:10px 12px;
+  border:1px solid var(--line);border-radius:var(--radius);background:var(--card);color:var(--ink);
+  margin-bottom:8px;transition:var(--transition);}
+.fm input:focus,.fm select:focus,.fm textarea:focus{outline:2px solid var(--warn);outline-offset:2px;}
+.fm textarea{resize:vertical;min-height:60px;max-height:120px;}
+.er{color:var(--bad);min-height:1.4em;margin:8px 0 0;}
+.bt{display:inline-block;padding:10px 18px;border:none;border-radius:var(--radius);
+  font:inherit;cursor:background:#fff;color:#000;background:var(--pri);font-weight:600;}
+
+/* ----- FORMS (alternate style for settings) ----- */
+.fm2 label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px;}
+.fm2 input,.fm2 select,.fm2 textarea{width:100%;font:inherit;padding:10px 12px;
+  border:1px solid var(--line);border-radius:var(--radius);background:var(--card);color:var(--ink);
+  margin-bottom:8px;transition:var(--transition);}
+.fm2 input:focus,.fm2 select:focus,.fm2 textarea:focus{outline:2px solid var(--warn);outline-offset:2px;}
+
+/* ----- TAGS ----- */
+.tg{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid currentColor;
+  white-space:nowrap;margin-left:4px;color:var(--ink);font-weight:600;}
+.tg.active{color:var(--ok)}.tg.soon{color:var(--warn)}.tg.expired,.tg.due{color:var(--bad)}.
+.bw{border-width:2px!important}
+
+/* ----- SHEETS (modal/overlay) ----- */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:var(--z-sheet);
+  display:flex;align-items:flex-end;justify-content:center;animation:.3s up ease both;}
+.ov[hidden]{display:none}
+.ov>div{background:var(--bg);width:100%;max-width:460px;
+  border-radius:var(--radius) var(--radius) 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));
+  animation:.35s up cubic-bezier(.22,1,.36,1) both;}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.ov[hidden]~*{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* ----- PRINT STYLE ----- */
+@media print{
+  .noprint{display:none!important}
+  body::before{display:none}
+  .w{position:static;margin:0;padding:0;}
+  .ov{display:none!important}
+}
+
+/* ----- HISTORY PAGE STYLE ----- */
+.table{width:100%;border-collapse:collapse;margin:12px 0;}
+.table th,.table td{border:1px dashed #bbb;padding:6px 8px;font-size:12px;text-align:left;}
+.table th{color:#555;}
+</style>
+</head>
+<body>
+<div class="w" id="app"></div>
+<div class="ov" id="sh" hidden></div>
+<div class="ov" id="rc" hidden></div>
+
+<script type="module">
+// Show any errors prominently in a fixed overlay - key fix for white screen diagnosis
+window.onerror = function(msg, url, line, col, error) {
+  const app = document.getElementById('app');
+  if (app) {
+    app.innerHTML = '<div style="position:fixed;top:20px;left:20px;padding:15px;background:#fff8f8;border:1px solid #fbbfbf;color:#b00;font-family:system-ui;font-size:13px;z-index:9999;">Runtime Error: ' + (msg || 'unknown') + '<br>Line: ' + (line || '?') + ', Col: ' + (col || '?') + (error ? '<br>' + error.stack.split('\n').slice(0,3).join('<br>') : '') + '<br><a href="#" style="color:#c00;margin-top:5px;display:inline-block;">Refresh</a></div>';
+  }
+  return true;
+};
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, updateDoc, deleteDoc, setDoc, doc,
+  onSnapshot, query, orderBy, limit, where, increment, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// ==== CONFIGURATION (edit these in the app Settings tab after login) ====
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDBt-TV4u8jJClK9wFbSfFymgQAqiCJeGE",
+  authDomain: "cafe-menu-289b7.firebaseapp.com",
+  projectId: "cafe-menu-289b7",
+  storageBucket: "cafe-menu-289b7.firebasestorage.app",
+  messagingSenderId: "675538504432",
+  appId: "1:675538504432:web:36bae4b397dd7999cd9035"
+};
+
+// ==== STAFF EMAILS (match Firestore isStaff()) ====
+const STAFF_EMAILS = [
+  "owner@example.com",
+  "staff@example.com"
+];
+
+// ==== DEFAULT SETTINGS ====
+const DEFAULTS = {
+  gymName: "My Gym",
+  logo: "",
+  plans: "Monthly|1|1000\nQuarterly|3|2700\nYearly|12|9000",
+  msg: "Hi {name}, your {plan} membership at {gym} ends on {date}. Please renew to keep training with us. Thank you!"
+};
+
+// ==== XLSX (SheetJS) ====
+let sheetjsLoaded = false;
+// SheetJS is loaded via a script tag in the HTML body
+const loadSheetJS = () => new Promise(resolve => {
+  if (window.XLSX) { sheetjsLoaded = true; resolve(); return; }
+  const s = document.createElement('script');
+  s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+  s.onload = () => { sheetjsLoaded = true; resolve(); };
+  s.onerror = () => { sheetjsLoaded = false; resolve(); };
+  document.body.appendChild(s);
+});
+loadSheetJS();
+
+const $ = s => document.querySelector(s);
+const E = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Event delegation helper
+const on = (parent, event, selector, handler) => {
+  parent.addEventListener(event, e => {
+    const target = e.target.closest(selector);
+    if (target && parent.contains(target)) handler.call(target, e);
+  });
+};
+
+// ==== FIREBASE INIT ====
+let app, db, auth;
+let firebaseReady = false;
+
+try {
+  app = initializeApp(FIREBASE_CONFIG);
+  db = getFirestore(app);
+  auth = getAuth(app);
+  firebaseReady = true;
+} catch (e) {
+  console.error('Firebase init failed:', e);
+}
+
+// ==== STATE ====
+let C = {...DEFAULTS}; // config: gymName, logo, plans, msg
+let M = []; // members
+let P = []; // payments
+let tab = 'signin'; // current tab: signin, ov, mem, pay, set, his
+let q = ''; // search query
+let fl = 'all'; // filter
+let adding = false; // add member mode
+let sure = null; // delete confirmation
+let newLogo = null; // uploaded logo data URL
+let subs = []; // subscription handles
+let importing = false; // import from Excel mode
+
+// ==== SHOW SIGN-IN SCREEN IMMEDIATELY (the key fix) ====
+const showSignin = () => {
+  const app = $('#app');
+  if (!app) return;
+  app.innerHTML = `
+    <div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--card);padding:40px;border-radius:var(--radius);box-shadow:0 10px 40px rgba(0,0,0,.15);z-index:100;max-width:360px;width:100%;">
+      <h2 style="margin:0 0 20px;font-size:22px;">Gym Manager</h2>
+      <p style="margin:0 0 20px;font-size:14px;color:var(--mut);">Staff access only</p>
+      <div style="margin:0 0 20px;">
+        <input id="signin-email" type="email" placeholder="Email" style="width:100%;padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:var(--radius);" required>
+      </div>
+      <div style="margin:0 0 20px;">
+        <input id="signin-pass" type="password" placeholder="Password" style="width:100%;padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:var(--radius);" required>
+      </div>
+      <button id="signin-btn" style="width:100%;padding:12px;font-size:15px;background:var(--pri);color:var(--pt);border:none;border-radius:var(--radius);font-weight:600;cursor:pointer;">Sign in</button>
+      <p style="margin-top:12;font-size:12px;color:var(--mut);">Use staff email/password. No sign-up needed.</p>
+    </div>
+  `;
+
+  $('#signin-btn').onclick = async () => {
+    const email = $('#signin-email').value.trim();
+    const pass = $('#signin-pass').value.trim();
+    if (!email || !pass) return alert('Enter email and password');
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      // Sign-in successful - hide sign-in and show main app
+      $('#app').innerHTML = '';
+      showMainApp();
+    } catch (e) {
+      alert('Sign in failed: ' + (e.message || e));
+    }
+  };
+};
+
+// ==== SHOW MAIN APP AFTER LOGIN ====
+const showMainApp = () => {
+  // Initialize Firebase realtime listeners
+  ensureSubs();
+
+  // Now show the overview tab
+  tab = 'ov';
+  top();
+};
+
+// ==== CREATE APP STRUCTURE ====
+const createAppStructure = () => {
+  $('#app').innerHTML = `
+    <header id="hd"></header>
+    <div class="tabs" id="tabs">
+      <button data-t="ov">Overview</button>
+      <button data-t="mem">Members</button>
+      <button data-t="pay">Payments</button>
+      <button data-t="set">Settings</button>
+      <button data-t="his">History</button>
+    </div>
+    <main id="v" style="padding:16px;"></main>
+  `;
+  // Wire tab buttons
+  document.querySelectorAll('#tabs button').forEach(b => {
+    b.onclick = () => { tab = b.dataset.t; show(); };
+  });
+};
+
+// ==== TOP / HEADER (shown after login) ====
+const top = () => {
+  const h = $('#hd');
+  if (!h) {
+    createAppStructure();
+    return;
+  }
+  document.title = C.gymName + ' · Manager';
+  h.innerHTML = `
+    <div class="hd">
+      <div class="brand">${C.logo ? `<img src="${E(C.logo)}" alt="">` : '<svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 24h36M12 15v18M36 15v18M18 19v10M30 19v10"/></svg>'}'}
+      <div>
+        <h1>${E(C.gymName)}</h1>
+        <p>Gym manager</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="xl">Save to Excel</button>
+        <button id="so">Sign out</button>
+      </div>
+    </div>`;
+  $('#so').onclick = () => {
+    signOut(auth).then(() => {
+      $('#app').innerHTML = '';
+      showSignin();
+    });
+  };
+  $('#xl').onclick = xl;
+  // Add download history button
+  const oldXL = $('#xl');
+  if (oldXL && !oldXL.dataset.historyPatched) {
+    oldXL.dataset.historyPatched = '1';
+    oldXL.outerHTML = `<button id="xl" style="margin-right:8px;">Save to Excel</button><button id="dl">Download History</button>${oldXL.outerHTML.slice(6)}`;
+    $('#dl').onclick = dl;
+  }
+  // Ensure tab buttons are wired
+  document.querySelectorAll('#tabs button').forEach(b => {
+    b.onclick = () => { tab = b.dataset.t; show(); };
+  });
+  tab = 'ov';
+  show();
+};
+
+// ==== FIRESTORE LISTENERS ====
+const ensureSubs = () => {
+  // Clean up any existing listeners
+  subs.forEach(f => f()); subs = [];
+  subs.push(
+    onSnapshot(collection(db, 'gym_members'), snap => {
+      M = snap.docs.map(d => ({ id: d.id, b: 0, v: [], ...d.data() }));
+      ref();
+    }),
+    onSnapshot(collection(db, 'gym_payments'), snap => {
+      P = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.d || '').localeCompare(b.d || ''));
+      ref();
+    }),
+    onSnapshot(doc(db, 'gym_cfg', 'main'), snap => {
+      if (snap.exists()) C = { ...C, ...snap.data() };
+      top();
+    })
+  );
+};
+
+// ==== SHOW TAB ====
+const SECTIONS = { ov: ov, mem: mem, pay: pay, set: set, his: his };
+const show = () => {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('pri', b.dataset.t === tab));
+  if (SECTIONS[tab]) SECTIONS[tab]();
+};
+
+// ==== REFRESH CURRENT TAB ====
+const ref = () => {
+  if (SECTIONS[tab]) SECTIONS[tab]();
+};
+
+// ==== OVERVIEW TAB ====
+const ov = () => {
+  const mo = new Date().toISOString().slice(0, 7);
+  const valid = M.filter(m => st(m) !== 'expired').length;
+  const due = M.filter(m => days(m.end) <= 2).sort((a, b) => days(a.end) - days(b.end));
+  const owe = M.filter(m => m.b && days(m.end) > 2);
+  const checked = M.filter(m => (m.v || []).includes(new Date().toISOString().slice(0, 10)));
+  const collected = rs(P.filter(p => (p.d || '').startsWith(mo)).reduce((s, p) => s + (p.amt || 0), 0));
+  $('#v').innerHTML = `
+    <div class="cards">
+      ${[['Members with a valid plan', valid], ['Renewals due (2 days or less)', due.length], ['Pending dues', rs(owe.reduce((s, m) => s + m.b, 0))], ['Checked in today', checked.length], ['Collected this month', collected]].map(([l, n]) => `<div class="c"><b>${n}</b><span>${l}</span></div>`).join('')}
+    </div>
+    <h2>Send renewal reminders</h2>
+    ${due.length ? due.map(m => memberRow(m, true)).join('') : `<p class="note">${M.length ? 'No one is due in the next 2 days.' : 'No members yet.'}</p>`}
+    ${owe.length ? `<h2>Pending dues</h2>${owe.filter(m => days(m.end) > 2).map(m => memberRow(m, true)).join('')}` : ''};
+  `;
+const rs = n => '₹' + (+n || 0).toLocaleString('en-IN');
+
+// ------- MEMBER ROW -------
+const memberRow = (m, compact) => {
+  const s = st(m), d = days(m.end), on = (m.v || []).includes(new Date().toISOString().slice(0, 10));
+  const lab = s === 'expired' ? 'Expired ' + (-d) + 'd ago' : s === 'soon' ? (d === 0 ? 'Ends today' : 'Ends in ' + d + 'd') : 'Active';
+  return `<div class="r"><div class="who"><b>${E(m.n)}</b><span class="mu">${E(m.ph || 'No phone')} · ${E(m.pl)} · joined ${fmt(m.j || m.end)} · until ${fmt(m.end)}</span></div>
+    <span><span class="tg ${s}">${lab}</span>${m.b > 0 ? `<span class="tg due">Due ${rs(m.b)}</span>` : ''}</span>
+    <div class="ac">
+      <button data-a="in" data-id="${m.id}" class="${on ? 'pri' : ''}">${on ? 'Checked in' : 'Check in'}</button>
+      <button data-a="rn" data-id="${m.id}">Renew · ${rs(pi(m).p)}</button>
+      ${m.b > 0 ? `<button data-a="pay" data-id="${m.id}" class="pri">Collect ${rs(m.b)}</button>` : ''}
+      ${d <= 2 && m.ph ? `<a class="bt ${s === 'expired' ? 'dng' : 'wa'}" href="https://wa.me/${m.ph.replace(/\D/g,'').length === 10 ? '91' + m.ph.replace(/\D/g,'') : m.ph.replace(/\D/g,'')}?text=${encodeURIComponent(C.msg.replace('{name}', m.n).replace('{plan}', m.pl).replace('{date}', fmt(m.end)).replace('{gym}', C.gymName))}" target="_blank" rel="noopener">WhatsApp reminder</a>` : ''}
+      ${compact ? '' : `<button data-a="del" data-id="${m.id}" class="${sure === m.id ? 'dng' : ''}">${sure === m.id ? 'Tap again to delete' : 'Delete'}</button>`}</div></div>`;
+};
+
+// ==== MEMBERS TAB ====
+const mem = () => {
+  $('#v').innerHTML = `
+    <div class="bar2">
+      <input id="q" type="search" placeholder="Search name or phone" aria-label="Search members" value="${E(q)}">
+      <button class="pri" data-a="add">${adding ? 'Cancel' : 'Add member'}</button>
+      <button id="imp" style="margin-left:8px;">Import from Excel</button>
+      <button id="tmpl" style="margin-left:8px;">Download Template</button>
+    </div>
+    ${adding ? form() : ''}
+    <div class="chips">
+      ${[['all', 'All'], ['a', 'Valid plan'], ['s', 'Ending soon'], ['x', 'Expired'], ['d', 'Has dues']].map(([k, t]) => `<button data-f="${k}" class="${fl === k ? 'on' : ''}">${t}</button>`).join('')}
+    </div>
+    <div id="l"></div>`;
+  $('#imp').onclick = importFromExcel;
+  $('#tmpl').onclick = downloadTemplate;
+  // Add member button handler
+  const addBtn = document.querySelector('[data-a="add"]');
+  if (addBtn) addBtn.onclick = () => { adding = !adding; mem(); };
+  // Show/hide existing member fields based on member type selection
+  $('#fm').onchange = e => {
+    const show = e.target.value === 'existing';
+    $('#existingMemberFields').style.display = show ? 'block' : 'none';
+    if (adding && $('#sv')) {
+      $('#sv').textContent = show ? 'Record existing member' : 'Save member and collect payment';
+    }
+  };
+  const lst = () => {
+    const s = q.trim().toLowerCase();
+    const a = M.filter(m => ((m.n || '') + ' ' + (m.ph || '')).toLowerCase().includes(s)
+      && (fl === 'all' || (fl === 'a' && st(m) !== 'expired') || (fl === 's' && st(m) === 'soon') || (fl === 'x' && st(m) === 'expired') || (fl === 'd' && m.b > 0)))
+      .sort((x, y) => x.n.localeCompare(y.n));
+    $('#l').innerHTML = a.length ? a.map(m => memberRow(m)).join('') : `<p class="note">${M.length ? 'No members match.' : 'No members yet. Tap Add member to start.'}</p>`;
+  };
+  $('#q').oninput = e => { q = e.target.value; lst(); };
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { fl = b.dataset.f; lst(); });
+  lst();
+};
+
+// ==== PAYMENTS TAB ====
+const pay = () => {
+  $('#v').innerHTML = `
+    ${P.length ? P.map(p => `
+      <div class="r"><div class="who"><b>${E(p.mn)} · ${rs(p.amt)}</b><span class="mu">${fmt(p.d)} · ${E(p.pl)} · ${E(p.mode)} · balance ${rs(p.bal)} · ${E(p.rn || '')}</span></div>
+        <button data-r="${p.id}">Receipt</button>
+      </div>`).join('') : '<p class="note">No payments yet.</p>'}`;
+  document.querySelectorAll('#v [data-r]').forEach(b => b.onclick = e => {
+    const p = P.find(x => x.id === b.dataset.r);
+    p && receipt(p);
+  });
+};
+
+// ==== SETTINGS TAB ====
+const set = () => {
+  newLogo = null;
+  $('#v').innerHTML = `
+    <div class="fm2">
+      <label for="gn">Gym name</label><input id="gn" maxlength="40" value="${E(C.gymName)}">
+      <label for="gl">Logo (image file)</label><input id="gl" type="file" accept="image/*">
+      <label for="gp">Plans, one per line: name|months|price</label>
+      <textarea id="gp" rows="4">${E(C.plans)}</textarea>
+      <label for="gm">WhatsApp message (use {name} {plan} {date} {gym})</label>
+      <textarea id="gm" rows="3">${E(C.msg)}</textarea>
+      <p id="er" class="note" style="margin:8px 0"></p>
+      <button class="pri" data-a="cfg" style="width:100%;padding:11px">Save settings</button>
+    </div>`;
+  $('#gl').onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 160 / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = im.width * k; c.height = im.height * k;
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      newLogo = c.toDataURL('image/png');
+      $('#er').textContent = 'Logo ready. Press Save settings.';
+    };
+    im.src = URL.createObjectURL(f);
+  };
+  document.querySelector('[data-a="cfg"]').onclick = async () => {
+    const o = {
+      name: $('#gn').value.trim() || 'My Gym',
+      msg: $('#gm').value.trim() || DEFAULTS.msg,
+      plans: $('#gp').value.trim()
+    };
+    if (!parsePlans(o.plans)) {
+      $('#er').textContent = 'Write each plan as name|months|price, for example Monthly|1|1000.'; return;
+    }
+    if (newLogo) o.logo = newLogo;
+    await setDoc(doc(db, 'gym_cfg', 'main'), o, { merge: true });
+    C = { ...C, ...o };
+    top(); $('#er').textContent = 'Settings saved.';
+  };
+};
+
+// ==== DOWNLOAD TEMPLATE ====
+const downloadTemplate = () => {
+  if (!sheetjsLoaded) { alert('Excel tool could not load.'); return; }
+  const wb = new window.XLSX.utils.book_new();
+  // Empty template sheet
+  const templateData = [
+    { Name: '', Phone: '', Plan: '', 'Joining date': '', 'Plan ends': '', 'Pending dues': 0 }
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(templateData), 'Template');
+  window.XLSX.writeFile(wb, 'gym-template.xlsx');
+};
+
+// ==== IMPORT FROM EXCEL ====
+const importFromExcel = async () => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.xlsx,.xls';
+  input.click();
+  input.onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async e => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(worksheet);
+
+        let validCount = 0;
+        let skippedCount = 0;
+        let duplicateCount = 0;
+
+        // Check for duplicates against current members
+        const existingNames = new Set(M.map(m => m.n.trim().toLowerCase()));
+
+        for (const row of rows) {
+          const name = (row.Name || '').trim();
+          const phone = (row.Phone || '').trim();
+          const plan = (row.Plan || '').trim();
+          const joinDate = (row['Joining date'] || '').trim();
+          const endDate = (row['Plan ends'] || '').trim();
+          const dues = parseInt(row['Pending dues'] || '0');
+
+          // Skip rows without a name or end date
+          if (!name || !endDate) {
+            skippedCount++;
+            continue;
+          }
+
+          // Skip duplicates
+          const nameKey = name.toLowerCase();
+          if (existingNames.has(nameKey)) {
+            duplicateCount++;
+            continue;
+          }
+
+          // Look up plan in PLN to get correct plan name
+          const planInfo = PLN[plan];
+          const finalPlan = planInfo ? plan : (plan || 'Monthly');
+
+          // Add member - new member with payment of 0 (or the recorded dues)
+          await addDoc(collection(db, 'gym_members'), {
+            n: name,
+            ph: phone,
+            pl: finalPlan,
+            j: joinDate || fmt(new Date()),
+            end: endDate,
+            v: [],
+            b: dues
+          });
+          existingNames.add(nameKey);
+          validCount++;
+        }
+
+        alert(`Import complete:\n${validCount} members added\n${skippedCount} rows skipped (missing name or end date)\n${duplicateCount} duplicates skipped`);
+        importing = false; mem();
+      } catch (err) {
+        alert('Error reading Excel file: ' + err.message);
+        importing = false;
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+};
+
+// ==== HISTORY TAB ====
+const his = () => {
+  const hist = M.map(m => ({
+    Name: m.n,
+    Phone: m.ph,
+    Plan: m.pl,
+    'Total visits': (m.v || []).length,
+    'Last visited': m.v && m.v.length > 0 ? fmt(m.v[m.v.length - 1]) : 'Never',
+    'Status': st(m),
+    'Pending dues': m.b || 0
+  })).sort((a, b) => b['Total visits'] - a['Total visits']);
+  $('#v').innerHTML = `
+    <h2>Member History</h2>
+    ${hist.length ?
+      `<div class="cards">${hist.map(m => `
+        <div class="c"><b>${E(m.Name)}</b><span>Visits: ${m['Total visits']}</span>
+          <span>Last: ${E(m['Last visited'])}</span><span>Status: ${E(m['Status'])}</span>
+          <span>Dues: ${rs(m['Pending dues'])}</span></div>`).join('')}</div>`
+      : `<p class="note">No members yet. Add members to start tracking history.</p>`}
+    <p class="note">Download full history using the Download History button above.</p>`;
+};
+
+// ==== ADD MEMBER FORM ====
+const form = () => {
+  const ps = PL();
+  let existingFields = '';
+  if (adding) {
+    existingFields = `
+      <label for="fm">Member type</label>
+      <select id="fm">
+        <option value="new">New member (take payment)</option>
+        <option value="existing">Existing member (record only)</option>
+      </select>
+      <div id="existingMemberFields" style="margin:8px 0;display:none;">
+        <label for="existingJoin">Joining date</label><input id="existingJoin" type="date">
+        <label for="existingEnd">Plan ends</label><input id="existingEnd" type="date">
+        <label for="existingDues">Pending dues</label><input id="existingDues" type="number" min="0" value="0">
+      </div>
+    `;
+  }
+  return `<div class="fm2">
+    <label for="fn">Name</label><input id="fn" maxlength="60" autocomplete="off">
+    <label for="fp">Phone (WhatsApp number)</label><input id="fp" inputmode="tel" maxlength="15">
+    <label for="fl">Plan</label><select id="fl">${Object.keys(ps).map(k => `<option value="${k}">${E(k)} · ${rs(ps[k].p)}</option>`).join('')}</select>
+    ${existingFields}
+    <p id="er" style="color:var(--bad);min-height:1.4em;margin:8px 0 0"></p>
+    <button class="pri" data-a="sv" style="width:100%;padding:11px">${adding && $('#fm') ? ($('#fm').value === 'existing' ? 'Record existing member' : 'Save member and collect payment') : 'Save member and collect payment'}</button>
+  </div>`;
+};
+
+// ==== SAVE MEMBER + PAYMENT ====
+on(document.body, 'click', '[data-a="sv"]', async () => {
+  const n = $('#fn').value.trim();
+  if (!n) { $('#er').textContent = 'Enter the member\'s name to save.'; return; }
+  const pl = $('#fl').value, x = PL()[pl], j = fmt(new Date());
+
+  // Handle existing member (record only)
+  if (adding && $('#fm') && $('#fm').value === 'existing') {
+    const ej = $('#existingJoin').value || j;
+    const ee = $('#existingEnd').value;
+    const ed = $('#existingDues').value || 0;
+    if (!ee) { $('#er').textContent = 'Enter an end date for the existing member.'; return; }
+    await addDoc(collection(db, 'gym_members'), { n, ph: $('#fp').value.trim(), pl, j: ej, end: ee, v: [], b: parseInt(ed) });
+    adding = false; mem(); return;
+  }
+
+  // New member - normal flow
+  const rf = await addDoc(collection(db, 'gym_members'), { n, ph: $('#fp').value.trim(), pl, j, end: addM(j, x.m), v: [], b: x.p });
+  adding = false; mem(); x.p > 0 && openPay(rf.id, n, x.p, pl);
+});
+
+// ==== OPEN PAYMENT WINDOW ====
+const openPay = (id, name, bal, pl) => {
+  $('#sh').innerHTML = `<h2 style="margin:0 0 6px">Collect payment</h2>
+    <p class="mu" style="margin:0">${E(name)} · balance ${rs(bal)}</p>
+    <label for="pa">Amount received</label><input id="pa" type="number" min="1" max="${bal}" value="${bal}" inputmode="numeric">
+    <label for="pm">Paid by</label><select id="pm"><option>Cash</option><option>UPI</option><option>Card</option></select>
+    <p id="pe" style="color:var(--bad);min-height:1.4em;margin:8px 0 0"></p>
+    <div style="display:flex;gap:8px">
+      <button class="pri" id="ps" style="flex:1;padding:11px">Save payment and show receipt</button>
+      <button id="pc">Later</button>
+    </div>`;
+  $('#pc').onclick = () => { $('#sh').innerHTML = ''; $('#sh').hidden = true; };
+  $('#ps').onclick = async () => {
+    const amt = Math.min(bal, Math.max(0, +$('#pa').value || 0));
+    if (!amt) { $('#pe').textContent = 'Enter the amount received.'; return; }
+    $('#ps').disabled = true;
+    try {
+      const p = { mid: id, mn: name, pl, amt, bal: bal - amt, d: fmtT(), mode: $('#pm').value, t: serverTimestamp() };
+      await updateDoc(doc(db, 'gym_members', id), { b: increment(-amt) });
+      const r = await addDoc(collection(db, 'gym_payments'), p);
+      $('#sh'); receipt({ id: r.id, ...p });
+    } catch (e) { $('#ps').disabled = false; $('#pe').textContent = 'Could not save. Check your connection.'; }
+  };
+};
+const fmtT = () => new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+// ==== RECEIPT ====
+const receipt = p => {
+  const r = $('#rc');
+  r.innerHTML = `<div class="rcp">
+    ${C.logo ? `<img src="${E(C.logo)}" alt="">` : ''}
+    <h3>${E(C.gymName)}</h3>
+    <div>Payment receipt</div>
+    <table class="table">
+      <tr><td>Receipt no.</td><td>${E(p.rn || 'R-' + p.id.slice(-6).toUpperCase())}</td></tr>
+      <tr><td>Date</td><td>${fmtT()}</td></tr>
+      <tr><td>Received from</td><td>${E(p.mn)}</td></tr>
+      <tr><td>Plan</td><td>${E(p.pl)}</td></tr>
+      <tr><td>Paid by</td><td>${E(p.mode)}</td></tr>
+      <tr><td><b>Amount paid</b></td><td><b>${rs(p.amt)}</b></td></tr>
+      <tr><td>Balance due</td><td>${rs(p.bal)}</td></tr>
+    </table>
+    <div>Thank you!</div>
+    <div class="np" style="display:flex;gap:8px;margin-top:14px">
+      <button class="pri" id="pp" style="flex:1;padding:11px;background:#111;color:#fff;border-color:#111">Print receipt</button>
+      <button id="pk" style="background:#fff;color:#000">Close</button>
+    </div></div>`;
+  r.hidden = false;
+  $('#pp').onclick = () => window.print();
+  $('#pk').onclick = () => { r.hidden = true; };
+  r.onclick = e => { if (e.target === r) r.hidden = true; };
+};
+
+// ==== DOWNLOAD EXCEL ====
+const xl = () => {
+  if (!sheetjsLoaded) { alert('Excel tool could not load. Check your internet connection.'); return; }
+  const wb = new window.XLSX.utils.book_new();
+
+  // Members sheet
+  const memberRows = M.map(m => ({
+    Name: m.n, Phone: m.ph, Plan: m.pl,
+    'Joining date': m.j || '', 'Plan ends': m.end,
+    'Pending dues': m.b || 0, 'Total visits': (m.v || []).length, Status: st(m)
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(memberRows), 'Members');
+
+  // Payments sheet
+  const paymentRows = P.map(p => ({
+    Receipt: 'R-' + p.id.slice(-6).toUpperCase(), Date: fmtT(p.d), Member: E(p.mn),
+    'Amount paid': p.amt, 'Balance after': p.bal, Paid: p.mode, 'Date received': fmtT(p.t)
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(paymentRows), 'Payments');
+
+  // History sheet
+  const allVisits = [];
+  M.forEach(m => (m.v || []).forEach(v => allVisits.push({ Member: m.n, Phone: m.ph, Date: fmt(v), Status: 'Checked in' })));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(allVisits), 'Visit History');
+
+  window.XLSX.writeFile(wb, 'gym-data-' + new Date().toISOString().slice(0, 10) + '.xlsx');
+};
+
+// ==== DOWNLOAD HISTORY ====
+const dl = () => {
+  if (!sheetjsLoaded) { alert('Excel tool could not load.'); return; }
+  const wb = new window.XLSX.utils.book_new();
+  const memberRows = M.map(m => ({ Name: m.n, Phone: m.ph, Plan: m.pl, 'Joining date': m.j || '', 'Plan ends': m.end, 'Pending dues': m.b || 0, 'Total visits': (m.v || []).length, Status: st(m) }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(memberRows), 'Members');
+  const paymentRows = P.map(p => ({ Receipt: 'R-' + p.id.slice(-6).toUpperCase(), Date: fmtT(p.d), Member: E(p.mn), Plan: p.pl, 'Amount paid': p.amt, 'Balance after': p.bal, Paid: p.mode, 'Date received': fmtT(p.t) }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(paymentRows), 'Payments');
+  const allVisits = [];
+  M.forEach(m => (m.v || []).forEach(v => allVisits.push({ Member: m.n, Phone: m.ph, Date: fmt(v), Status: 'Checked in' })));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(allVisits), 'Visit History');
+  window.XLSX.writeFile(wb, 'gym-history-' + new Date().toISOString().slice(0, 10) + '.xlsx');
+};
+
+// ==== DELETE CONFIRMATION ====
+on(document.body, 'click', '[data-a="del"]', e => {
+  const m = M.find(x => x.id === e.target.closest('[data-a]').dataset.id);
+  if (!m) return;
+  if (sure === m.id) { sure = null; ref(); }
+  else { sure = m.id; ref(); $('#v').querySelectorAll('[data-a="del"]').forEach(b => b.dataset.id === m.id ? b.textContent = 'Tap again to delete' : b); }
+});
+
+// ==== CHECK-IN ====
+on(document.body, 'click', '[data-a="in"]', async e => {
+  const m = M.find(x => x.id === e.target.closest('[data-a]').dataset.id);
+  if (!m) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const visits = m.v || [];
+  if (visits.includes(today)) {
+    visits.splice(visits.indexOf(today), 1);
+  } else {
+    visits.push(today);
+  }
+  await updateDoc(doc(db, 'gym_members', m.id), { v: visits });
+});
+
+// ==== RENEW ====
+on(document.body, 'click', '[data-a="rn"]', async e => {
+  const m = M.find(x => x.id === e.target.closest('[data-a]').dataset.id);
+  if (!m) return;
+  const info = pi(m);
+  const bal = m.b || 0;
+  const newEnd = info.started ? addM(m.end, PLN[m.pl]?.m || 1) : addM(fmt(new Date()), PLN[m.pl]?.m || 1);
+  await updateDoc(doc(db, 'gym_members', m.id), { end: newEnd, b: bal + info.p });
+  ref();
+  openPay(m.id, m.n, bal + info.p, m.pl);
+});
+
+// ==== COLLECT PAYMENT ====
+on(document.body, 'click', '[data-a="pay"]', e => {
+  const m = M.find(x => x.id === e.target.closest('[data-a]').dataset.id);
+  if (!m) return;
+  openPay(m.id, m.n, m.b || 0, m.pl);
+});
+
+// ==== ADD: addM function ====
+const addM = (s, n) => {
+  const d = new Date(s), k = d.getDate();
+  d.setMonth(d.getMonth() + n);
+  if (d.getDate() !== k) d.setDate(0);
+  const z = x => String(x).padStart(2, '0');
+  return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+};
+
+// ==== PLANS PARSER ====
+const parsePlans = (txt) => {
+  if (!txt || !txt.trim()) return false;
+  const lines = txt.split('\n').filter(l => l.trim());
+  PLN = {};
+  for (const line of lines) {
+    const [name, months, price] = line.split('|');
+    if (name && months && price) {
+      PLN[name.trim()] = { m: parseInt(months.trim()), p: parseInt(price.trim()) };
+    }
+  }
+  return Object.keys(PLN).length > 0;
+};
+
+// ==== PLANS LOOKUP ====
+const PLN = {};
+const PL = () => ({...PLN});
+
+// ==== DAYS UNTIL END ====
+const days = d => {
+  if (!d) return 999;
+  const t = new Date(d).setHours(0,0,0,0);
+  const now = new Date().setHours(0,0,0,0);
+  return Math.ceil((t - now) / 86400000);
+};
+
+// ==== STATUS ====
+const st = m => {
+  if (!m.end) return 'expired';
+  const d = days(m.end);
+  if (d < 0) return 'expired';
+  if (d <= 2) return 'soon';
+  return 'valid';
+};
+
+// ==== PRICE INFO ====
+const pi = m => {
+  const pl = m.pl || '';
+  const p = PLN[pl];
+  if (!p) return { p: 0 };
+  const renewDays = days(m.end);
+  if (renewDays <= 0) return { p: p.p, started: false }; // after expiry
+  if (renewDays <= 2) return { p: p.p, started: true }; // before expiry
+  // after expiry, start fresh
+  return { p: p.p, started: false };
+};
+
+// ==== FORMAT DATE ====
+const fmt = d => {
+  if (!d) return '';
+  const da = new Date(d);
+  const z = x => String(x).padStart(2, '0');
+  return da.getDate() + '/' + z(da.getMonth() + 1) + '/' + da.getFullYear();
+};
+
+// ==== REPLACE DAYS WITH MONTHS ====
